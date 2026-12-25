@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151321"><link rel="manifest" href="manifest.webmanifest">
+<title>StudyFlow 8A</title>
+<style>
+:root{--bg:#111019;--panel:#1d1a29;--line:#39344a;--txt:#f5f2ff;--muted:#aaa5ba;--green:#91e4b2;--purple:#a58bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px -apple-system,BlinkMacSystemFont,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{padding:24px 20px 18px;background:linear-gradient(140deg,#2b2340,#151923)}.wrap{max-width:720px;margin:auto;padding:16px}
+h1{font-size:29px;margin:5px 0}h2{font-size:18px;margin:0 0 12px}.eyebrow{font-size:11px;letter-spacing:1.5px;color:var(--muted)}.muted{color:var(--muted)}.green{color:var(--green)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0}
+.tabs{display:flex;gap:7px;padding:10px 16px;background:#171522;position:sticky;top:0;z-index:2}.tabs button{flex:1;background:#292536;color:white;border:1px solid var(--line);border-radius:11px;padding:11px 5px}
+button.primary{border:0;border-radius:12px;padding:14px;background:var(--green);color:#142018;font-weight:750;width:100%;margin-top:10px}
+button.secondary{border:1px solid var(--line);border-radius:12px;padding:12px;background:#292536;color:white;width:100%;margin-top:8px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #49445a;background:#12111a;color:white;margin:7px 0 12px;font:inherit}
+label{font-size:13px;color:var(--muted)}.lesson{padding:10px 0;border-bottom:1px solid var(--line)}.lesson:last-child{border:0}
+.hidden{display:none!important}.status{display:inline-block;padding:5px 9px;border-radius:30px;background:#342d45;color:#d5c9ff;font-size:12px}
+.question{padding:14px 0;border-top:1px solid var(--line)}.option{display:flex;gap:10px;align-items:flex-start;padding:11px;margin:7px 0;background:#292536;border-radius:11px}.option input{width:auto;margin:3px 0}
+small{color:var(--muted)}.score{font-size:32px;font-weight:800;color:var(--green)}
+</style></head><body>
+<header><div class="wrap"><div class="eyebrow">ТВОЙ ШКОЛЬНЫЙ ПОМОЩНИК · 8А</div><h1>StudyFlow <span class="green">●</span></h1><div class="muted">Уроки • тесты • прогресс</div></div></header>
+<nav class="tabs"><button onclick="tab('home')">Главная</button><button onclick="tab('schedule')">Расписание</button><button onclick="tab('tests')">Тесты</button><button onclick="tab('settings')">Настройки</button></nav>
+<main class="wrap">
+<section id="home">
+<div class="card"><div class="eyebrow">СЕЙЧАС</div><h2 id="todayTitle">Загружаю расписание…</h2><div id="lessonState" class="muted"></div><p id="countdown" class="green"></p><span id="aiStatus" class="status">ИИ не подключён</span></div>
+<div class="card"><h2>Следующий урок</h2><div id="nextLesson" class="green">—</div><p id="nextTime" class="muted"></p><button class="primary" id="preBtn" onclick="startPretest()">Открыть тест перед уроком</button><small>Тест автоматически станет доступен за 10 минут до урока. Можно открыть вручную.</small></div>
+<div class="card"><h2>После урока</h2><p class="muted">Введи тему, которую проходили, и получи тест из 10 вопросов.</p><button class="secondary" onclick="tab('tests')">Создать тест после урока</button></div>
+<div class="card"><h2>Результаты</h2><div id="stats" class="muted">Пока тестов нет.</div></div>
+</section>
+<section id="schedule" class="hidden"><div class="card"><h2>Расписание недели</h2><div id="week"></div></div></section>
+<section id="tests" class="hidden">
+<div class="card"><h2>Тест после урока</h2><label>Предмет</label><select id="subject"></select><label>Тема урока</label><input id="topic" placeholder="Например: фотосинтез"><button class="primary" onclick="startPosttest()">Создать тест из 10 вопросов</button></div>
+<div id="quizArea" class="card hidden"></div>
+</section>
+<section id="settings" class="hidden"><div class="card"><h2>Время уроков</h2><label>Начало первого урока</label><input id="start" type="time" value="08:20"><label>Длительность урока (мин.)</label><input id="duration" type="number" value="45"><label>Обычная перемена (мин.)</label><input id="break" type="number" value="5"><label>Перемена после 4-го урока (мин.)</label><input id="longBreak" type="number" value="20"><button class="primary" onclick="saveSettings()">Сохранить время</button></div>
+<div class="card"><h2>Подключение ИИ</h2><p class="muted">Для автоматического создания вопросов нужен защищённый сервер. Ключ API нельзя хранить в приложении на iPhone.</p><label>Адрес твоего AI-сервера</label><input id="apiUrl" placeholder="https://твой-сервер.example/generate"><button class="primary" onclick="saveApi()">Сохранить адрес сервера</button><small>Пока сервер не настроен, приложение честно покажет, что ИИ недоступен. Текст вручную копировать не придётся после подключения.</small></div></section>
+</main>
+<script>
+const days=[
+["Понедельник","Алгебра","Химия","Гос. язык","История ТН","Информатика","Родной язык","Шахматы"],
+["Вторник","Биология","Физика","Английский","Родной язык","Литература","Теннис","Восп. час"],
+["Среда","Английский","География","Информатика","История ТН","Физкультура","Общая история","Геометрия"],
+["Четверг","Гос. язык","Родной язык","Физика","Общая история","Английский","Физкультура","Литература"],
+["Пятница","Химия","Алгебра","Китайский","Основы права","Черчение","Английский","Биология"],
+["Суббота","Английский","Китайский","Алгебра","Гос. язык","Словарная работа"],["Воскресенье"]];
+const dayNames=days.map(x=>x[0]);let currentQuiz=null,quizKind="";
+function dayIndex(){return (new Date().getDay()+6)%7}
+function getSettings(){return {start:localStorage.sfStart||"08:20",duration:+(localStorage.sfDuration||45),brk:+(localStorage.sfBreak||5),long:+(localStorage.sfLong||20)}}
+function lessonTimes(){let s=getSettings(),[h,m]=s.start.split(":").map(Number),t=h*60+m,arr=[];for(let i=0;i<7;i++){arr.push({start:t,end:t+s.duration});t+=s.duration+(i===3?s.long:s.brk)}return arr}
+function fmt(n){return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
+function tab(id){["home","schedule","tests","settings"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id))}
+function render(){
+let di=dayIndex(),ls=days[di].slice(1),now=new Date(),mins=now.getHours()*60+now.getMinutes(),times=lessonTimes();
+document.getElementById("todayTitle").textContent=dayNames[di];
+document.getElementById("lessonState").textContent=ls.length?`${ls.length} уроков сегодня`:"Выходной";
+let next=ls.map((name,i)=>({name,index:i,time:times[i]})).find(x=>x.time.start>=mins);
+if(!next && ls.length){next=ls.map((name,i)=>({name,index:i,time:times[i]})).find(x=>x.time.end>mins)}
+if(next){document.getElementById("nextLesson").textContent=`${next.index+1}. ${next.name}`;document.getElementById("nextTime").textContent=`Начало: ${fmt(next.time.start)} · Конец: ${fmt(next.time.end)}`;let diff=next.time.start-mins;document.getElementById("countdown").textContent=diff>0?`До начала: ${Math.floor(diff/60)} ч ${diff%60} мин`:mins<next.time.end? "Сейчас идёт урок":"Уроки на сегодня закончились";document.getElementById("preBtn").textContent=`Тест перед уроком: ${next.name}`}
+else{document.getElementById("nextLesson").textContent=ls.length?"Уроки на сегодня закончились":"Выходной";document.getElementById("nextTime").textContent="";document.getElementById("countdown").textContent=""}
+document.getElementById("week").innerHTML=days.map(d=>`<div class="lesson"><b>${d[0]}</b><br><small>${d.slice(1).join(" · ")||"Выходной"}</small></div>`).join("");
+let subjects=[...new Set(days.flatMap(d=>d.slice(1)))].sort();document.getElementById("subject").innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");
+let saved=JSON.parse(localStorage.sfResults||"[]");document.getElementById("stats").textContent=saved.length?`Пройдено тестов: ${saved.length} · Средний результат: ${Math.round(saved.reduce((a,b)=>a+b.pct,0)/saved.length)}%`:"Пока тестов нет.";
+let api=localStorage.sfApi||"";document.getElementById("apiUrl").value=api;document.getElementById("aiStatus").textContent=api?"Адрес ИИ-сервера сохранён":"ИИ не подключён";
+}
+function saveSettings(){localStorage.sfStart=document.getElementById("start").value;localStorage.sfDuration=document.getElementById("duration").value;localStorage.sfBreak=document.getElementById("break").value;localStorage.sfLong=document.getElementById("longBreak").value;render();alert("Расписание обновлено")}
+function saveApi(){let u=document.getElementById("apiUrl").value.trim();localStorage.sfApi=u;render();alert("Адрес сохранён. Для работы ИИ сервер должен быть реально развёрнут и настроен.")}
+function currentNext(){let di=dayIndex(),ls=days[di].slice(1),mins=new Date().getHours()*60+new Date().getMinutes(),times=lessonTimes();let i=ls.findIndex((x,j)=>times[j].start>=mins);if(i<0)i=ls.findIndex((x,j)=>times[j].end>mins);if(i<0)i=0;return {subject:ls[i]||"История ТН",index:i}}
+async function generate(kind,subject,topic=""){
+let api=localStorage.sfApi;if(!api){alert("ИИ пока не подключён. Сначала нужен защищённый AI-сервер. Приложение не будет притворяться, что тест создал ИИ.");tab("settings");return}
+let area=document.getElementById("quizArea");area.classList.remove("hidden");area.innerHTML="<p>ИИ готовит тест…</p>";tab("tests");
+try{let r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind,subject,topic,grade:8,count:kind==="pre"?5:10,language:"ru",curriculum:"Школьная программа 8 класса"})});if(!r.ok)throw Error("Сервер ответил "+r.status);let data=await r.json();renderQuiz(data,kind,subject,topic)}
+catch(e){area.innerHTML=`<h2>Не удалось создать тест</h2><p class="muted">${e.message}. Проверь адрес сервера и подключение.</p>`}
+}
+function startPretest(){let n=currentNext();generate("pre",n.subject)}
+function startPosttest(){let s=document.getElementById("subject").value,t=document.getElementById("topic").value.trim();if(!t){alert("Введи тему урока.");return}generate("post",s,t)}
+function renderQuiz(data,kind,subject,topic){if(!Array.isArray(data.questions)||!data.questions.length)throw Error("Неверный формат теста");currentQuiz=data.questions;quizKind=kind;let area=document.getElementById("quizArea");area.innerHTML=`<h2>${kind==="pre"?"Предварительный тест":"Тест после урока"} · ${subject}</h2>${topic?`<p class="muted">${topic}</p>`:""}<form id="answerForm">${data.questions.map((q,i)=>`<div class="question"><b>${i+1}. ${esc(q.question)}</b>${q.options.map((o,j)=>`<label class="option"><input type="radio" name="q${i}" value="${j}" required><span>${esc(o)}</span></label>`).join("")}</div>`).join("")}<button class="primary" type="submit">Проверить ответы</button></form>`;document.getElementById("answerForm").onsubmit=e=>{e.preventDefault();gradeQuiz(subject,topic)}}
+function gradeQuiz(subject,topic){let form=document.getElementById("answerForm"),fd=new FormData(form),correct=0,details=currentQuiz.map((q,i)=>{let n=Number(fd.get("q"+i)),ok=n===q.answer;if(ok)correct++;return `<div class="question"><b>${i+1}. ${ok?"Верно":"Неверно"}</b><p>${esc(q.explanation||q.options[q.answer])}</p></div>`}).join("");let pct=Math.round(correct/currentQuiz.length*100),area=document.getElementById("quizArea");area.innerHTML=`<h2>Результат</h2><div class="score">${correct}/${currentQuiz.length} · ${pct}%</div>${details}<button class="secondary" onclick="tab('home')">На главную</button>`;let saved=JSON.parse(localStorage.sfResults||"[]");saved.push({date:new Date().toISOString(),pct,subject,topic,kind:quizKind});localStorage.sfResults=JSON.stringify(saved);render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+["start","duration","break","longBreak"].forEach((id)=>{let k={start:"sfStart",duration:"sfDuration",break:"sfBreak",longBreak:"sfLong"}[id];if(localStorage[k])document.getElementById(id).value=localStorage[k]});
+render();setInterval(render,30000);if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js");
+</script></body></html>
